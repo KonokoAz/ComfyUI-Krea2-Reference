@@ -82,9 +82,10 @@ group. Reference addressing, anti-bleed and style transfer live in the
 conditioning path (`text_fusion`/`txt_in`); the DiT-block tensors mostly add
 identity drift.
 
-- **`strength_text 1.0` + `strength_dit 0.0`** — recommended. Base model
-  rendering untouched, references followed. Best identity, best for comics.
-- Raise `strength_dit` to ~0.3 for extra scene adherence on hard prompts.
+- **`strength_text_fusion 1.0` + `strength_dit_body 0.0`** — recommended.
+  Base model rendering untouched, references followed. Best identity, best
+  for comics.
+- Raise `strength_dit_body` to ~0.3 for extra scene adherence on hard prompts.
 - A regular `LoraLoaderModelOnly` at strength 0.7–1.4 also works (single
   knob, slight identity drift at high strength).
 

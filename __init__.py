@@ -278,10 +278,10 @@ class Krea2ReferenceLoraLoader:
             "required": {
                 "model": ("MODEL",),
                 "lora_name": (folder_paths.get_filename_list("loras"),),
-                "strength_text": ("FLOAT", {"default": 1.0, "min": -2.0, "max": 2.0, "step": 0.05,
-                                            "tooltip": "text_fusion + txt_in: reference addressing / anti-bleed."}),
-                "strength_dit": ("FLOAT", {"default": 0.0, "min": -2.0, "max": 2.0, "step": 0.05,
-                                           "tooltip": "DiT blocks: scene adherence, but drifts identity above ~0.3."}),
+                "strength_text_fusion": ("FLOAT", {"default": 1.0, "min": -2.0, "max": 2.0, "step": 0.05,
+                                                   "tooltip": "text_fusion + txt_in: reference addressing / anti-bleed / style transfer."}),
+                "strength_dit_body": ("FLOAT", {"default": 0.0, "min": -2.0, "max": 2.0, "step": 0.05,
+                                                "tooltip": "DiT blocks: extra scene adherence, but drifts identity above ~0.3."}),
             }
         }
 
@@ -289,14 +289,14 @@ class Krea2ReferenceLoraLoader:
     FUNCTION = "load"
     CATEGORY = "loaders"
 
-    def load(self, model, lora_name, strength_text, strength_dit):
+    def load(self, model, lora_name, strength_text_fusion, strength_dit_body):
         import comfy.sd
         import folder_paths
         lora = comfy.utils.load_torch_file(folder_paths.get_full_path_or_raise("loras", lora_name), safe_load=True)
         text_keys = ("transformer.text_fusion.", "transformer.txt_in.")
         groups = (
-            ({k: v for k, v in lora.items() if k.startswith(text_keys)}, strength_text),
-            ({k: v for k, v in lora.items() if not k.startswith(text_keys)}, strength_dit),
+            ({k: v for k, v in lora.items() if k.startswith(text_keys)}, strength_text_fusion),
+            ({k: v for k, v in lora.items() if not k.startswith(text_keys)}, strength_dit_body),
         )
         for sd, strength in groups:
             if sd and strength != 0.0:
