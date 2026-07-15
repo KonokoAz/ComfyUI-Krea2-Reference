@@ -216,65 +216,6 @@ class TextEncodeKrea2Reference:
         return (cond,)
 
 
-class Krea2ApplyStyleTokens:
-    """Redux-style zero-shot style injection: the style image is encoded ALONE
-    (separate Qwen3-VL forward pass, so the causal encoder never contaminates the
-    prompt tokens), its rows are grid-mean-pooled to a few tokens (destroying the
-    subject's spatial structure in hidden-state space), baseline-subtracted and
-    scaled by strength — then appended to the conditioning. Chain several for
-    additive multi-reference blending. Negative strength pushes AWAY from the style."""
-
-    @classmethod
-    def INPUT_TYPES(cls):
-        return {
-            "required": {
-                "conditioning": ("CONDITIONING",),
-                "clip": ("CLIP",),
-                "image": ("IMAGE",),
-                "strength": ("FLOAT", {"default": 1.0, "min": -2.0, "max": 2.0, "step": 0.05,
-                                       "tooltip": "0 = no effect, 1 = full style tokens, negative = anti-style."}),
-                "style_tokens": ("INT", {"default": 4, "min": 1, "max": 64,
-                                         "tooltip": "How many pooled tokens represent the style. Few (1-8) = "
-                                                    "global palette/mood, leak-proof. Many = more texture detail "
-                                                    "but the subject's layout starts to survive."}),
-                "detail": (list(DETAIL), {"default": "normal", "tooltip": DETAIL_TIP}),
-            },
-        }
-
-    RETURN_TYPES = ("CONDITIONING",)
-    FUNCTION = "apply"
-    CATEGORY = "conditioning/krea2"
-    DESCRIPTION = "Append pooled style tokens from an image to Krea 2 conditioning, with continuous (and negative) strength."
-
-    def apply(self, conditioning, clip, image, strength, style_tokens, detail="normal"):
-        if strength == 0.0:
-            return (conditioning,)
-
-        target = DETAIL[detail]
-        s = image.movedim(-1, 1)
-        scale = target / max(s.shape[2], s.shape[3])
-        w = max(VISION_PATCH, round(s.shape[3] * scale))
-        h = max(VISION_PATCH, round(s.shape[2] * scale))
-        s = comfy.utils.common_upscale(s, w, h, "area", "disabled").movedim(1, -1)[:, :, :, :3]
-
-        tokens = clip.tokenize("Picture 1: <|vision_start|><|image_pad|><|vision_end|>",
-                               images=[s], llama_template=EDIT_TEMPLATE)
-        style_t = clip.encode_from_tokens_scheduled(tokens)[0][0]  # (1, S, 12*2560)
-
-        base_t = clip.encode_from_tokens_scheduled(clip.tokenize(""))[0][0]
-        base = base_t.mean(dim=1, keepdim=True)  # (1, 1, 12*2560)
-
-        k = min(style_tokens, style_t.shape[1])
-        pooled = torch.stack([c.mean(dim=1) for c in torch.tensor_split(style_t, k, dim=1)], dim=1)
-        injected = base + strength * (pooled - base.to(pooled.device))
-
-        out = []
-        for cond_t, extras in conditioning:
-            seg = injected.to(cond_t.device, dtype=cond_t.dtype)
-            out.append([torch.cat([cond_t, seg.expand(cond_t.shape[0], -1, -1)], dim=1), dict(extras)])
-        return (out,)
-
-
 class Krea2ReferenceLoraLoader:
     """Load the reference LoRA with independent strengths per layer group.
 
@@ -318,12 +259,10 @@ class Krea2ReferenceLoraLoader:
 
 NODE_CLASS_MAPPINGS = {
     "TextEncodeKrea2Reference": TextEncodeKrea2Reference,
-    "Krea2ApplyStyleTokens": Krea2ApplyStyleTokens,
     "Krea2ReferenceLoraLoader": Krea2ReferenceLoraLoader,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
     "TextEncodeKrea2Reference": "Krea 2 Reference Encode",
-    "Krea2ApplyStyleTokens": "Krea 2 Apply Style Tokens",
     "Krea2ReferenceLoraLoader": "Krea 2 Reference LoRA (layered)",
 }

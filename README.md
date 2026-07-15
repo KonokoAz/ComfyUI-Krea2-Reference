@@ -92,10 +92,6 @@ identity drift.
 - A regular `LoraLoaderModelOnly` at strength 0.7–1.4 also works (single
   knob, slight identity drift at high strength).
 
-### Krea 2 Apply Style Tokens (`Krea2ApplyStyleTokens`)
-
-Pooled style tokens appended to the conditioning: a leak-proof global
-palette/mood dial (weak by design; negative strength = anti-style).
 
 ## Reference LoRA v1
 
