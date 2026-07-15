@@ -63,14 +63,17 @@ Civitai / Hugging Face and put it in `models/loras/`.
 
 ### Krea 2 Reference Encode (`TextEncodeKrea2Reference`)
 
-Prompt + up to 4 reference images. Refer to them as `Picture 1..4` (or
-`image1..4` — auto-normalized). Images connected but not mentioned get a role
-clause appended automatically.
+Prompt + up to 4 reference images. **Roles live in the prompt**: write
+`character1..4` for identity references and `style1..4` for style-only
+references (their patches are shuffled so the subject can't leak; `characterN`
+wins if both appear). Both expand to the exact clauses the LoRA trains on —
+`"The character1 driving a car in the style2"` is a complete prompt. Plain
+`image1..4` / `Picture 1..4` also work; connected images never mentioned get a
+character clause appended automatically.
 
 | Input | Description |
 |---|---|
 | `imageN_detail` | vision tokens per ref: low/normal/high/max = 256/512/1024/1280px. High for characters, low for style/pose hints |
-| `imageN_role` | `content` (identity) or `style` (32px grid patch-shuffle: destroys the subject, keeps the style) |
 | `imageN_mask` | crop to mask bbox + white-out background before encoding |
 | `bg_removal` | wire `LoadBackgroundRemovalModel`: auto-cleans content refs |
 | `layout_split` | first fraction of steps conditioned on text only (0.25 kills collage layouts zero-shot; unnecessary with the LoRA) |
