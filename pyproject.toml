@@ -1,0 +1,14 @@
+[project]
+name = "comfyui-krea2-reference"
+description = "Reference images for Krea 2 via native Qwen3-VL vision tokens: character and style transfer with the companion reference LoRA (layered loader included)."
+version = "1.0.0"
+license = { file = "LICENSE" }
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/KonokoAz/ComfyUI-Krea2-Reference"
+
+[tool.comfy]
+PublisherId = "konokoaz"
+DisplayName = "Krea 2 Reference"
+Icon = ""

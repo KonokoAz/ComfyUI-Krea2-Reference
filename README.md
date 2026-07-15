@@ -51,7 +51,7 @@ describing the style in text as well pushes it further onto the character.
 
 ```bash
 cd ComfyUI/custom_nodes
-git clone https://github.com/<user>/ComfyUI-Krea2-Reference
+git clone https://github.com/KonokoAz/ComfyUI-Krea2-Reference
 ```
 
 Models (ComfyUI format): Krea 2 checkpoint (`UNETLoader`), `qwen3vl_4b`
@@ -118,7 +118,7 @@ partially.
   the character ref + "the entire image is black and white" produces a fully
   monochrome scene (`examples/girl_in_rubberhose_bw.png`); with the color
   ref, the character keeps her palette no matter what the prompt says.
-  Raising `strength_dit` does NOT help here — it pulls toward the LoRA's
+  Raising `strength_dit_body` does NOT help here — it pulls toward the LoRA's
   (colorful) training distribution.
 - CFG 1.0 on Turbo skips the negative prompt entirely — it's not a bug.
 - Wide canvases encourage figure duplication; 1024×1024 is the sweet spot.
