@@ -88,6 +88,22 @@ EDIT_TEMPLATE = (
 # "image1", "image 2", "img3", "imagen 1" -> "Picture N" (what the encoder sees)
 _IMG_WORD = re.compile(r"\b(?:image|img|imagen|picture)[ _]?([1-4])\b", re.IGNORECASE)
 
+# Role-typed shorthand: "character1" / "style2" expand to the exact clauses the
+# reference LoRA trains on, and "styleN" additionally forces that slot's role to
+# style (patch shuffle) — the prompt wins over the widget.
+_CHAR_WORD = re.compile(r"\b(?:character|char|personaje)[ _]?([1-4])\b", re.IGNORECASE)
+_STYLE_WORD = re.compile(r"\b(?:style|estilo)[ _]?([1-4])\b", re.IGNORECASE)
+
+
+def expand_role_tokens(prompt):
+    """'The character1 in a car in the style2' ->
+    'The character from Picture 1 in a car in the exact art style of Picture 2'.
+    Returns (text, slots_forced_to_style)."""
+    style_slots = {int(m.group(1)) - 1 for m in _STYLE_WORD.finditer(prompt)}
+    text = _CHAR_WORD.sub(lambda m: "character from Picture " + m.group(1), prompt)
+    text = _STYLE_WORD.sub(lambda m: "exact art style of Picture " + m.group(1), text)
+    return text, style_slots
+
 
 # Auto-added when the prompt doesn't mention a connected image. Mirrors the
 # phrasing the reference LoRA trains on, so casual prompts still bind the refs.
@@ -126,7 +142,7 @@ class TextEncodeKrea2Reference:
                 "prompt": ("STRING", {
                     "multiline": True,
                     "dynamicPrompts": True,
-                    "tooltip": "Refer to the references as image1..image4 or Picture 1..Picture 4, "
+                    "tooltip": "Shorthand: character1..4 / style1..4 expand to the trained clauses (styleN also sets that slot to style role). Or refer to refs as image1..4 / Picture 1..4, "
                                "e.g. 'Redraw the character from image1 in the pose of image2'.",
                 }),
             },
@@ -166,8 +182,10 @@ class TextEncodeKrea2Reference:
                bg_removal=None, layout_split=0.0):
         slots = (image1, image2, image3, image4)
         details = (image1_detail, image2_detail, image3_detail, image4_detail)
-        roles = (image1_role, image2_role, image3_role, image4_role)
         masks = (image1_mask, image2_mask, image3_mask, image4_mask)
+        prompt, style_slots = expand_role_tokens(prompt)
+        roles = tuple("style" if i in style_slots else r
+                      for i, r in enumerate((image1_role, image2_role, image3_role, image4_role)))
         full_prompt, connected = build_image_prompt(prompt, slots, roles)
 
         images_vl = []
